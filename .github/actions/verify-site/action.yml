@@ -1,0 +1,28 @@
+name: Verify the visualizer
+description: Lint, run the unit and browser tests, and save the tested Pages build.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+        cache: npm
+
+    - run: npm ci
+      shell: bash
+    - run: npm run lint
+      shell: bash
+    - run: npm test
+      shell: bash
+    - run: npx playwright install --with-deps chromium webkit
+      shell: bash
+    - run: npm run test:e2e
+      shell: bash
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: site
+        path: build/
+        if-no-files-found: error
+        retention-days: 3

@@ -1,0 +1,228 @@
+.grid {
+  --gap: clamp(1px, calc(var(--cell-size) * 0.065), 2.5px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  touch-action: pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: crosshair;
+}
+
+.grid[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.grid [role="row"] {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.cell {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  border-radius: calc(var(--cell-size) * 0.1);
+  margin: calc(var(--gap) / 2);
+  background: var(--cell);
+}
+
+.cell.wall {
+  background: var(--wall);
+}
+
+.cell.placing {
+  animation: place-wall 200ms linear;
+}
+
+.cell.placing.timed {
+  animation-play-state: paused;
+}
+
+@keyframes place-wall {
+  0% {
+    transform: scale(1.2);
+    background-color: rgb(var(--wall-rgb) / 0.295);
+  }
+  25% { background-color: rgb(var(--wall-rgb) / 0.514); }
+  50% { background-color: rgb(var(--wall-rgb) / 0.753); }
+  75% { background-color: rgb(var(--wall-rgb) / 0.849); }
+  100% {
+    transform: scale(1);
+    background-color: var(--wall);
+  }
+}
+
+.cell.visited {
+  background: var(--visited);
+}
+
+.cell.discovering {
+  animation-name: discover;
+  animation-play-state: paused;
+  animation-timing-function: ease-out;
+}
+
+/* The wave is part of the user-started visualization. */
+@keyframes discover {
+  0% {
+    background-color: var(--wave-start);
+    border-radius: 100%;
+    transform: scale(0.3);
+  }
+  50% { background-color: var(--wave-middle); }
+  75% {
+    background-color: var(--wave-crest);
+    transform: scale(1.2);
+  }
+  100% {
+    background-color: var(--visited);
+    transform: scale(1);
+  }
+}
+
+.cell.path {
+  background: var(--track);
+}
+
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--path);
+  stroke-width: 0.21;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--path) 40%, transparent));
+}
+
+.route circle {
+  fill: #fffdf0;
+  stroke-width: 0.08;
+}
+
+.marker {
+  --color: var(--start);
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--cell-size) * 0.92);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #101923;
+  background: var(--color);
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--grid), 0 0 14px color-mix(in srgb, var(--color) 40%, transparent);
+  pointer-events: none;
+}
+
+.marker.finish {
+  --color: var(--finish);
+}
+
+.marker svg {
+  width: 56%;
+  height: 56%;
+  stroke-width: 2.5;
+}
+
+.marker.start svg {
+  margin-left: 7%;
+}
+
+.adjacent .marker {
+  width: calc(var(--cell-size) * 0.72);
+  box-shadow: 0 0 0 1px var(--grid);
+}
+
+.grid[aria-disabled="false"][aria-readonly="false"]:not([data-moving]) .cell:is(.start, .finish) {
+  cursor: grab;
+}
+
+.grid[data-moving] {
+  cursor: grabbing;
+}
+
+.grid[data-moving="start"] .marker.start,
+.grid[data-moving="finish"] .marker.finish {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.grid:focus-visible {
+  outline: none;
+}
+
+.grid .cursor {
+  position: absolute;
+  width: var(--cell-size);
+  height: var(--cell-size);
+  border-radius: calc(var(--cell-size) * 0.1);
+  pointer-events: none;
+}
+
+.grid:focus-visible .cursor {
+  outline: 2px solid var(--text);
+  z-index: 2;
+}
+
+@media (hover: hover) {
+  .grid[aria-disabled="false"][aria-readonly="false"]:not([data-moving]) .cell:hover {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+}
+
+.grid[aria-readonly="true"] {
+  cursor: default;
+  touch-action: auto;
+  font-size: clamp(0.72rem, calc(var(--cell-size) * 0.38), 1rem);
+  font-weight: 750;
+}
+
+.column-labels, .row-labels {
+  position: absolute;
+  display: flex;
+  color: var(--muted);
+  font-size: clamp(0.65rem, calc(var(--cell-size) * 0.52), 0.88rem);
+  font-weight: 550;
+}
+
+.column-labels {
+  inset: -24px 0 100%;
+  align-items: flex-start;
+}
+
+.row-labels {
+  inset: 0 100% 0 -28px;
+  flex-direction: column;
+}
+
+.column-labels div, .row-labels div {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.axis-focus { font-weight: 800; color: var(--focus-cell); }
+.cell.queued { background: var(--queued); color: var(--queued-ink); }
+.cell.queued:empty::before, .cell.current:empty::before {
+  content: "";
+  width: clamp(2px, calc(var(--cell-size) * 0.27), 10px);
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.cell[data-emphasis="added"] { box-shadow: inset 0 0 0 var(--gap) var(--queued-ink); }
+.cell[data-emphasis="next"] { background: var(--accent); color: var(--on-accent); }
+.cell[data-emphasis="current"] { background: var(--focus-cell); color: var(--focus-ink); }
+.cell[data-emphasis] .marker { width: calc(var(--cell-size) * 0.72); box-shadow: none; }

@@ -1,0 +1,264 @@
+.compare-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(184px, 20vw, 320px);
+  grid-template-areas: "settings playback" "grids grids" "summary summary";
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  gap: clamp(12px, 2.3vh, 24px) clamp(16px, 3vw, 48px);
+  padding-block: clamp(14px, 2.7vh, 30px) clamp(18px, 4vh, 44px);
+}
+
+.compare-settings {
+  grid-area: settings;
+  display: flex;
+  align-items: end;
+  gap: clamp(14px, 1.8vw, 30px);
+}
+
+.compare-settings > .field {
+  flex: 1;
+  max-width: 440px;
+}
+
+.compare-settings .tools, .compare-settings .actions {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 11px;
+  height: 50px;
+}
+
+.compare-settings .actions {
+  margin-left: auto;
+}
+
+.compare-settings .tools button, .compare-settings .actions button {
+  height: 100%;
+}
+
+.compare-settings .actions .divider { margin-inline: 2px; }
+
+.comparison-grids {
+  grid-area: grids;
+  display: grid;
+  min-height: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 1.7vw, 26px);
+}
+
+.comparison-grids .compare-panel {
+  grid-area: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "heading" "grid" "stats";
+  min-height: 0;
+}
+
+.compare-heading {
+  grid-area: heading;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 20px 10px 14px;
+}
+
+.side-picker {
+  flex: 1;
+  max-width: 340px;
+}
+
+.side-picker .algorithm-control {
+  grid-template-columns: minmax(0, max-content) 44px;
+  gap: 2px;
+}
+
+.side-picker .picker {
+  padding: 0 8px;
+  gap: 10px;
+  font-size: 1.1rem;
+  border-color: transparent;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.side-picker .picker > svg:last-of-type { margin: 0; }
+.side-picker .about { background: none; border-color: transparent; padding: 0; }
+.side-picker .about:hover { background: var(--selected); }
+
+@container algorithm (min-width: 306px) {
+  .side-picker .full-name { display: inline; }
+  .side-picker .short-name { display: none; }
+}
+
+.compare-heading .status, .sync-label {
+  font-size: 0.86rem;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 99px;
+  padding: 8px 14px;
+  color: var(--accent);
+  background: var(--selected);
+  white-space: nowrap;
+}
+
+.compare-heading .status[data-active] {
+  color: var(--focus-cell);
+  background: var(--focus-soft);
+}
+
+.compare-heading .status svg { color: currentColor; }
+.compare-panel[data-blocked] .status:not([data-active]) { color: var(--error); background: var(--hover); }
+.compare-panel .stats { flex: 1; justify-content: space-between; }
+
+.comparison-summary {
+  grid-area: summary;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 94px;
+  padding: 16px 22px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.comparison-summary[data-done] {
+  background: color-mix(in srgb, var(--panel), var(--accent) 7%);
+  border-color: color-mix(in srgb, var(--border), var(--accent) 30%);
+}
+
+.comparison-summary[data-blocked] {
+  --accent: var(--error);
+  --selected: color-mix(in srgb, var(--error) 12%, transparent);
+}
+
+.summary-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--selected);
+}
+
+.summary-icon svg { width: 27px; height: 27px; }
+.summary-copy { flex: 1; }
+.summary-copy h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.035em; }
+.summary-copy p { margin: 5px 0 0; color: var(--secondary); font-size: 0.98rem; }
+
+.visit-bars {
+  display: grid;
+  width: 38%;
+  padding-left: 24px;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-left: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-bars > div {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: 5.3em minmax(0, 1fr) 5.5em;
+}
+
+.visit-bars b { text-align: right; font-weight: 650; }
+.visit-rail { height: 10px; background: var(--hover); border-radius: 6px; }
+.visit-rail span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.visit-bars > div + div .visit-rail span { background: var(--secondary); }
+
+@media (max-width: 1150px) {
+  .compare-settings .actions .action-label, .summary-icon { display: none; }
+  .compare-settings .actions button { width: 44px; }
+  .compare-settings .tools button { padding-inline: 12px; }
+  .compare-heading { padding: 5px 10px; }
+  .side-picker .picker { font-size: 1rem; padding: 0 4px; }
+  .compare-heading .status { font-size: 0.8rem; padding: 7px 9px; }
+  .compare-panel .board-footer { min-height: 45px; padding-inline: 14px; }
+  .compare-panel .stats { gap: 10px; font-size: 0.84rem; }
+  .comparison-summary { padding: 12px 16px; min-height: 82px; }
+  .summary-copy h2 { font-size: 1.08rem; }
+  .summary-copy p { font-size: 0.88rem; }
+  .visit-bars { padding-left: 15px; font-size: 0.82rem; }
+}
+
+@media (max-width: 800px), (max-height: 520px) {
+  .compare-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "settings" "grids" "summary" "playback";
+    gap: 10px;
+    padding-block: 10px 14px;
+  }
+  .compare-settings { gap: 8px; }
+  .compare-settings > .field { max-width: none; }
+  .compare-settings .actions, .compare-settings .tools {
+    height: 46px;
+    gap: 0;
+    padding: 0;
+  }
+  .compare-settings .tools button { padding: 0; width: 44px; }
+  .compare-settings .actions .divider, .compare-settings .tool-label,
+  .compare-settings .field-label, .compare-settings .tools-title,
+  .compare-panel .walls-stat, .visit-bars, .sync-label { display: none; }
+  .compare-heading { padding: 1px 9px; gap: 4px; }
+  .compare-heading .status { font-size: 0.78rem; padding: 6px 9px; gap: 5px; }
+  .compare-heading .status svg { width: 15px; height: 15px; }
+  .compare-panel .board-footer { min-height: 34px; border: 0; }
+  .compare-panel .board-area { padding: 6px; }
+  .compare-panel .stats { font-size: 0.81rem; }
+  .comparison-summary { padding: 8px 12px; min-height: 62px; border-radius: 12px; }
+  .summary-copy h2 { font-size: 0.95rem; }
+  .summary-copy p { margin: 2px 0 0; font-size: 0.81rem; }
+}
+
+@media (max-width: 700px) and (min-height: 521px), (max-aspect-ratio: 4/5) {
+  .app[data-mode="compare"] { min-height: 740px; }
+  .comparison-grids {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .comparison-summary { min-height: 74px; }
+  .compare-settings .actions button, .compare-settings .tools button { width: 40px; }
+  .compare-settings .picker { gap: 2px; padding-inline: 6px; }
+  .compare-settings .picker > svg:first-of-type { display: none; }
+  .compare-settings .picker span { white-space: normal; line-height: 1.05; }
+  .compare-settings { gap: 5px; }
+  .side-picker .picker { font-size: 0.92rem; }
+  .side-picker .picker > svg:first-of-type { display: none; }
+}
+
+@media (min-width: 540px) and (max-height: 520px) {
+  .app[data-mode="compare"] { min-height: 370px; }
+  .compare-workspace {
+    grid-template-columns: minmax(0, 1fr) 174px;
+    grid-template-areas: "settings playback" "grids grids" "summary summary";
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding-block: 4px 8px;
+  }
+  .compare-heading .status svg, .compare-heading .status-dot { display: none; }
+  .compare-settings .actions button, .compare-settings .tools button { width: 38px; }
+  .compare-settings .actions button:not(.icon-button) svg { display: block; }
+  .compare-settings .picker span { white-space: normal; line-height: 1; }
+  .summary-copy { display: flex; align-items: center; gap: 16px; }
+  .comparison-summary { min-height: 36px; padding-block: 4px; }
+}
+
+@media (max-width: 700px) and (max-height: 520px) {
+  .compare-heading { padding-inline: 4px; }
+  .side-picker .picker { padding-inline: 3px; gap: 2px; font-size: 0.82rem; }
+  .compare-heading .status { padding: 5px; font-size: 0.72rem; }
+}

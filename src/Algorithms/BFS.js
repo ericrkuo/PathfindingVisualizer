@@ -1,146 +1,27 @@
-import { getUnvisitedNeighbors } from "../Algorithms/Dijkstra";
-//import Queue from "../Components/Queue";
+import { neighbors, pathTo } from "./Grid.js";
 
-export function BFS(grid, startNode, finishNode) {
-  //check for illegal inputs
-  if (!startNode || !finishNode || startNode === finishNode) {
-    return false;
-  }
-  const visitedNodesInOrder = [];
-  var q = new Queue(); //create a new queue
+export function breadthFirst(board, trace) {
+  const queue = [board.start];
+  const parents = new Map([[board.start, null]]);
 
-  //initialize the start node distance to 0 and add it to the queue
-  startNode.distance = 0;
-  q.enqueue(startNode);
+  // Adding neighbors at the back keeps every distance layer ahead of the next.
+  for (let head = 0; head < queue.length; head++) {
+    const cell = queue[head];
+    trace?.visit(cell, parents.get(cell));
 
-  while (q.length !== 0) {
-    var currNode = q.dequeue();
-
-    //guard against invalid nodes
-    if (typeof currNode === "undefined") return visitedNodesInOrder;
-
-    //if the node is a wall, repeat the loop again
-    if (currNode.isWall) continue;
-
-    currNode.distance = 0;
-    currNode.visited = true;
-    visitedNodesInOrder.push(currNode);
-
-    if (currNode === finishNode) return visitedNodesInOrder;
-
-    const unvisitedNeighbours = getUnvisitedNeighbors(currNode, grid);
-
-    for (const neighbor of unvisitedNeighbours) {
-      if (!neighbor.isWall) {
-        q.enqueue(neighbor);
-        neighbor.visited = true;
-        neighbor.previousNode = currNode;
-        neighbor.distance = 0;
-      }
-    }
-  }
-}
-
-// function BFScommented(grid, startNode, finishNode) {
-//   //check for illegal inputs
-//   if (!startNode || !finishNode || startNode === finishNode) {
-//     return false;
-//   }
-//   const visitedNodesInOrder = [];
-//   var q = new Queue(); //create a new queue
-
-//   //initialize the start node distance to 0 and add it to the queue
-//   startNode.distance = 0;
-//   q.enqueue(startNode);
-
-//   while (q.length !== 0) {
-//     var currNode = q.dequeue();
-
-//     //guard against invalid nodes
-//     if (typeof currNode === "undefined") return visitedNodesInOrder;
-
-//     //if the node is a wall, repeat the loop again
-//     if (currNode.isWall) continue;
-
-//     //mark the node as visited and add it to the list of visited nodes
-//     currNode.visited = true;
-//     visitedNodesInOrder.push(currNode);
-
-//     //if the current node equals the finish node, return the list of visited nodes
-//     if (currNode === finishNode) return visitedNodesInOrder;
-
-//     //get univisited neighbors of the current node and add them to the queue
-//     const unvisitedNeighbours = getUnvisitedNeighbors(currNode, grid);
-//     for (const neighbor of unvisitedNeighbours) {
-//       if (!neighbor.isWall) {
-//         q.enqueue(neighbor);
-//         neighbor.visited = true;
-//         neighbor.previousNode = currNode;
-//       }
-//     }
-//   }
-// }
-
-/*
-
-Queue.js
-
-A function to represent a queue
-
-Created by Kate Morley - http://code.iamkate.com/ - and released under the terms
-of the CC0 1.0 Universal legal code:
-
-http://creativecommons.org/publicdomain/zero/1.0/legalcode
-
-*/
-
-function Queue() {
-  // initialise the queue and offset
-  var queue = [];
-  var offset = 0;
-
-  // Returns the length of the queue.
-  this.getLength = function() {
-    return queue.length - offset;
-  };
-
-  // Returns true if the queue is empty, and false otherwise.
-  this.isEmpty = function() {
-    return queue.length === 0;
-  };
-
-  /* Enqueues the specified item. The parameter is:
-   *
-   * item - the item to enqueue
-   */
-  this.enqueue = function(item) {
-    queue.push(item);
-  };
-
-  /* Dequeues an item and returns it. If the queue is empty, the value
-   * 'undefined' is returned.
-   */
-  this.dequeue = function() {
-    // if the queue is empty, return immediately
-    if (queue.length === 0) return undefined;
-
-    // store the item at the front of the queue
-    var item = queue[offset];
-
-    // increment the offset and remove the free space if necessary
-    if (++offset * 2 >= queue.length) {
-      queue = queue.slice(offset);
-      offset = 0;
+    if (cell === board.finish) {
+      // Cells waiting behind the finish have not been explored yet.
+      return { visited: queue.slice(0, head + 1), path: pathTo(parents, cell) };
     }
 
-    // return the dequeued item
-    return item;
-  };
+    for (const next of neighbors(board, cell)) {
+      // Every move costs one, so the first route to each neighbor is already shortest.
+      if (parents.has(next)) continue;
+      parents.set(next, cell);
+      queue.push(next);
+      trace?.enqueue(next);
+    }
+  }
 
-  /* Returns the item at the front of the queue (without dequeuing it). If the
-   * queue is empty then undefined is returned.
-   */
-  this.peek = function() {
-    return queue.length > 0 ? queue[offset] : undefined;
-  };
+  return { visited: queue, path: [] };
 }
