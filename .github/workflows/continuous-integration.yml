@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pages: write
+      pages: read
       pull-requests: write
     concurrency:
       group: publish-gh-pages
@@ -56,16 +56,20 @@ jobs:
         with:
           name: site
           path: build
-      - uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
+      - id: publish
+        uses: rossjrw/pr-preview-action@873417d2df72380da1f3978378fb58560bcde976 # v1.8.2
         with:
           source-dir: build
           preview-branch: gh-pages
           umbrella-dir: pr-preview
           qr-code: true
+          wait-for-pages-deployment: true
 
-      # A push made with GITHUB_TOKEN does not itself trigger a Pages build.
-      - name: Rebuild Pages
-        if: env.deployment_status == 'success'
+      - name: Verify the live preview matches the tested build
+        if: github.event.action != 'closed'
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+          PREVIEW_URL: ${{ steps.publish.outputs.preview-url }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors \
+            --output "$RUNNER_TEMP/preview.html" "${PREVIEW_URL}?revision=${GITHUB_SHA}"
+          cmp build/index.html "$RUNNER_TEMP/preview.html"
