@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Grid_WhenRotated_ShouldKeepTouchEdits", async ({ page }) => {
+test("Grid_WhenRotated_ShouldKeepTouchEdits", async ({ page, screen, viewport }) => {
   await page.goto("./");
   const grid = page.getByRole("grid", { name: "Pathfinding grid" });
   const rows = grid.getByRole("row");
@@ -18,26 +18,36 @@ test("Grid_WhenRotated_ShouldKeepTouchEdits", async ({ page }) => {
 
   await expectBoardInView();
   await button("Clear board").tap();
+  const portraitRows = await rows.count();
+  const portraitCols = await columns.count();
+  const finishRow = Math.min(6, portraitRows);
   await cell(2, 3, "empty").tap();
   await grid.getByRole("gridcell", { name: /: start$/ }).dragTo(cell(1, 4, "empty"));
   await button("Erase").tap();
-  await grid.getByRole("gridcell", { name: /: finish$/ }).dragTo(cell(6, 2, "empty"));
+  await grid.getByRole("gridcell", { name: /: finish$/ }).dragTo(cell(finishRow, 2, "empty"));
 
   await expect(button("Erase")).toHaveAttribute("aria-pressed", "true");
   await expect(grid.getByRole("gridcell", { name: /: wall$/ })).toHaveCount(1);
   await expect(cell(2, 3, "wall")).toBeVisible();
   await expect(cell(1, 4, "start")).toBeVisible();
-  await expect(cell(6, 2, "finish")).toBeVisible();
-  const portraitRows = await rows.count();
-  const portraitCols = await columns.count();
-  expect(portraitRows).toBeGreaterThan(portraitCols);
+  await expect(cell(finishRow, 2, "finish")).toBeVisible();
 
-  await page.setViewportSize({ width: 844, height: 390 });
-  await expect(rows).toHaveCount(portraitCols);
-  await expect(columns).toHaveCount(portraitRows);
-  await expect(cell(3, 2, "wall")).toBeVisible();
-  await expect(cell(4, 1, "start")).toBeVisible();
-  await expect(cell(2, 6, "finish")).toBeVisible();
+  // Keep the main tall phone as a positive test of transposition.
+  if (test.info().project.name === "mobile-webkit") {
+    expect(portraitRows).toBeGreaterThan(portraitCols);
+  }
+
+  // A short phone or a tablet can already have a wide or square grid in portrait.
+  const landscapeCell = (row, col, kind) => portraitRows > portraitCols
+    ? cell(col, row, kind) : cell(row, col, kind);
+  const device = screen ?? viewport;
+  await page.setViewportSize({ width: device.height, height: device.width });
+  await expect(rows).toHaveCount(Math.min(portraitRows, portraitCols));
+  await expect(columns).toHaveCount(Math.max(portraitRows, portraitCols));
+  await expect(grid.getByRole("gridcell", { name: /: wall$/ })).toHaveCount(1);
+  await expect(landscapeCell(2, 3, "wall")).toBeVisible();
+  await expect(landscapeCell(1, 4, "start")).toBeVisible();
+  await expect(landscapeCell(finishRow, 2, "finish")).toBeVisible();
   await expectBoardInView();
 
   const width = await columns.count();
@@ -49,6 +59,6 @@ test("Grid_WhenRotated_ShouldKeepTouchEdits", async ({ page }) => {
   await dialog.getByRole("button", { name: "Close" }).tap();
 
   await button("Draw").tap();
-  await cell(3, 2, "wall").tap();
-  await expect(cell(3, 2, "empty")).toBeVisible();
+  await landscapeCell(2, 3, "wall").tap();
+  await expect(landscapeCell(2, 3, "empty")).toBeVisible();
 });

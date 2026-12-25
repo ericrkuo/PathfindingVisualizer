@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [master]
     types: [opened, synchronize, reopened, closed]
+  schedule:
+    - cron: '17 9 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,14 +21,18 @@ jobs:
     name: build (14.x)
     if: github.event.action != 'closed'
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --shm-size=1g
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/verify-site
-        env:
-          PAGES_PREVIEW_PR: ${{ github.event.number }}
+      - name: Test additional browsers and viewports
+        if: github.event_name != 'pull_request'
+        run: npm run test:expanded
 
   preview:
     needs: build

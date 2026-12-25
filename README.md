@@ -42,17 +42,38 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-`npm test` checks searches, visit traces, comparison playback, mazes and board editing in Node.js. The browser tests build the app and start a separate preview server for desktop Chromium and mobile WebKit. Install the browsers once and repeat the install after upgrading Playwright.
+`npm test` checks all seven searches against an independent shortest-distance calculation on every 3x3 wall layout with opposite-corner endpoints (128 cases) and 512 seeded mazes. Every route must be legal, and every search must agree on reachability. Only A*, Dijkstra, BFS, IDDFS and bidirectional BFS must return a shortest route. The suite also covers visit traces, comparison playback, maze generation and board editing.
+
+`npm run test:e2e` builds the app and starts a preview server for desktop Chromium and mobile WebKit. For the extra projects, install Firefox with `npx playwright install firefox` and run `npm run test:expanded`. This adds Firefox, desktop WebKit, Android Chromium, a 320px phone and a tablet. Repeat the browser installs after upgrading Playwright.
+
+### Visual baselines
+
+The [desktop](e2e/snapshots/visual-desktop/) and [mobile](e2e/snapshots/visual-mobile/) references capture the opening page, both themes, the growing search wave, the route, recursive division, Step by step, Compare and no path. The tests pause the clock and seed the maze generator so the same frame and walls appear on each run.
+
+Use the same Linux browser image as CI to avoid differences in font rendering on Windows. From the repository root in PowerShell with Docker Desktop running Linux containers and a credential-free npm registry URL:
+
+```powershell
+$image = 'mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe'
+docker run --rm --init --platform linux/amd64 --shm-size=1g -w /work -v "${PWD}:/work" `
+  -v /work/node_modules -v /work/build -e "npm_config_registry=$(npm config get registry)" `
+  $image bash -c 'npm ci --no-audit --no-fund && npm run build && npm run test:visual'
+```
+
+The container keeps Linux dependencies and build files separate from the host. Review differences in `test-results/` locally or the `visual-differences` CI artifact. To accept an intentional visual change, replace `npm run test:visual` inside the command with `npm run test:visual -- --update-snapshots`. Review the changed PNGs and rerun without the update flag. CI compares only. When upgrading Playwright, update the image in both workflows and here together.
 
 ## GitHub Pages
 
-CI uses Node.js 24 to run `npm ci`, lint, unit tests and both Playwright projects. The check still appears as `build (14.x)` because `master` requires that exact name.
+CI uses Node.js 24 to run `npm ci`, lint, unit tests, the two main browser projects and visual comparisons at `/PathfindingVisualizer/`. PRs then rebuild and rerun the main browser projects at the nested preview path, so the `site` artifact is the tested preview. Scheduled (09:17 UTC daily) and manual **CI** runs also exercise the extra browser projects. The check still appears as `build (14.x)` because `master` requires that exact name.
 
 For a pull request from this repository into `master`, CI publishes the tested build at `/PathfindingVisualizer/pr-preview/pr-<number>/`. A comment on the PR includes the public link and a QR code. New commits refresh the preview, and closing or merging the PR removes it. Fork and Dependabot PRs run the checks without publishing.
 
 To test a preview path locally, set `PAGES_PREVIEW_PR` to a PR number before running `npm run test:e2e`. Unset it to return to the production path.
 
-CD runs the same checks on `master` and publishes the tested build to the root of `gh-pages`, preserving open previews. Keep Pages set to **Deploy from a branch** (`gh-pages`, `/`). To redeploy, run **CD** on `master` in GitHub Actions or use `npm run deploy` with GitHub CLI. Neither publishes uncommitted local files.
+CD tests `master` and publishes the production build to the root of `gh-pages`, preserving open previews. It waits for Pages to build that `gh-pages` commit and compares the live HTML with the `site` artifact. A read-only browser job then checks the deployed scripts, styles, fonts, search, **Step by step** and **Compare**. Failure after publication fails CD; it does not roll the site back.
+
+To repeat the live check, download the deployed **CD** run's `site` artifact into an empty `build/` directory. Set `PAGES_URL` to `https://ericrkuo.github.io/PathfindingVisualizer/` and run `npm run test:live`. This command neither rebuilds nor starts a local server.
+
+Keep Pages set to **Deploy from a branch** (`gh-pages`, `/`). To redeploy, run **CD** on `master` in GitHub Actions or use `npm run deploy` with GitHub CLI. Neither publishes uncommitted local files.
 
 ## Original algorithms
 

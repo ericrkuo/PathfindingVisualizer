@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PRODUCTION_URL: https://ericrkuo.github.io/PathfindingVisualizer/
+
 concurrency:
   group: production-${{ github.ref }}
   cancel-in-progress: false
@@ -16,6 +19,9 @@ jobs:
   build:
     if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    container: &playwright
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --shm-size=1g
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,6 +36,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      pages: read
     concurrency:
       group: publish-gh-pages
       queue: max
@@ -47,3 +54,56 @@ jobs:
           folder: build
           clean-exclude: pr-preview/
           force: false
+
+      # Keep the shared publishing lock until Pages has built this commit, not a concurrent PR preview.
+      - name: Wait for the published revision and verify the live HTML
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          repo="repos/$GITHUB_REPOSITORY"
+          revision=$(gh api "$repo/git/ref/heads/gh-pages" --jq .object.sha)
+          echo "Waiting for Pages to serve $revision"
+
+          for attempt in {1..30}; do
+            latest=$(gh api "$repo/pages/builds/latest" --jq '[.commit, .status] | join(" ")')
+            echo "Latest Pages build: $latest"
+
+            if [[ "$latest" == "$revision errored" ]]; then
+              echo "::error::Pages failed to build $revision"
+              exit 1
+            fi
+
+            if [[ "$latest" == "$revision built" ]] &&
+              curl --fail --silent --show-error --max-time 8 --output "$RUNNER_TEMP/production.html" \
+                "${PRODUCTION_URL}?revision=$revision&attempt=$attempt" &&
+              cmp build/index.html "$RUNNER_TEMP/production.html"; then
+              exit 0
+            fi
+            sleep 10
+          done
+
+          echo "::error::Pages did not serve the tested index.html for $revision"
+          exit 1
+
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    container: *playwright
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: build
+      - name: Check production assets and search journeys
+        env:
+          PAGES_URL: ${{ env.PRODUCTION_URL }}
+        run: npm run test:live
