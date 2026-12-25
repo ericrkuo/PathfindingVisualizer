@@ -47,7 +47,7 @@ test("Marker_WhenDraggedInEraseMode_ShouldLeaveWallsIntactAndUndoInOneStep", asy
   await expect(cell(2)).toHaveAccessibleName("Row 1, column 2: wall");
 });
 
-test("Marker_WhenSwipedQuickly_ShouldAcceptTheNextTap", async ({ page }) => {
+test("Marker_WhenSwipedQuickly_ShouldAcceptTheNextTap", { tag: "@cdp" }, async ({ page }) => {
   // Playwright's dragTo uses a mouse. Only a native touch sequence exercises Chromium's fling handling.
   const client = await page.context().newCDPSession(page);
   const touch = (type, ...touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });

@@ -15,9 +15,26 @@ runs:
       shell: bash
     - run: npm test
       shell: bash
-    - run: npx playwright install --with-deps chromium webkit
+    - name: Test the production path
+      run: npm run test:e2e
       shell: bash
-    - run: npm run test:e2e
+    - name: Compare desktop and mobile screenshots
+      id: visual
+      run: npm run test:visual -- --update-snapshots=none
+      shell: bash
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      if: failure() && steps.visual.outcome == 'failure'
+      with:
+        name: visual-differences
+        path: test-results/
+        retention-days: 3
+
+    # Build the preview last so the site artifact contains the exact files tested at the nested path.
+    - name: Test the PR preview path
+      if: github.event_name == 'pull_request'
+      env:
+        PAGES_PREVIEW_PR: ${{ github.event.number }}
+      run: npm run test:e2e
       shell: bash
 
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
