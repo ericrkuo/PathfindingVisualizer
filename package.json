@@ -3,44 +3,34 @@
   "homepage": "https://ericrkuo.github.io/PathfindingVisualizer",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.13.0 || >=24"
+  },
   "dependencies": {
-    "gh-pages": "6.2.0",
+    "@fontsource-variable/dm-sans": "5.3.1",
     "heap": "0.2.7",
-    "prop-types": "15.8.1",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "react-scripts": "5.0.1",
-    "json-schema": ">=0.4.0",
-    "immer": ">=10.1.1",
-    "nth-check": ">=2.1.1",
-    "postcss": ">=8.4.49"
+    "lucide-react": "1.92.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "eslint-plugin-react": "7.32.2"
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "vite": "8.4.4"
   },
   "scripts": {
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d build",
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject",
-    "lint": "eslint \"src/**/*\"",
-    "lintFix": "eslint --fix \"src/**/*\""
-  },
-  "eslintConfig": {
-    "extends": "react-app"
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "deploy": "gh workflow run continuous-deployment.yml --ref master",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "test:e2e": "npm run build && playwright test",
+    "lint": "eslint .",
+    "lintFix": "eslint . --fix"
   }
 }

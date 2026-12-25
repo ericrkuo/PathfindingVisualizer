@@ -1,0 +1,182 @@
+dialog {
+  width: min(480px, 100% - 28px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 30px 90px #0005;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: #030711a8;
+  backdrop-filter: blur(4px);
+}
+
+.dialog-body {
+  padding: 0 clamp(16px, 4vw, 26px) 24px;
+}
+
+dialog header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+  padding: 14px 0 10px;
+  margin-right: -10px;
+}
+
+dialog h2 {
+  font-size: 1.28rem;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+dialog h3 {
+  font-size: 1rem;
+  margin: 18px 0 5px;
+}
+
+dialog p {
+  color: var(--secondary);
+  line-height: 1.55;
+  font-size: 0.95rem;
+  margin: 0 0 12px;
+}
+
+dialog p:last-child {
+  margin: 0;
+}
+
+dialog .note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+dialog a {
+  color: var(--accent);
+}
+
+.algorithm-dialog {
+  width: min(760px, 100% - 28px);
+}
+
+.algorithm-dialog header + h3 {
+  margin-top: 0;
+}
+
+.grid-note {
+  border-left: 3px solid var(--accent);
+  background: var(--selected);
+  padding: 10px 14px;
+}
+
+.algorithm-dialog .source-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 10px;
+}
+
+.source-heading svg {
+  color: var(--accent);
+}
+
+.source-heading span {
+  margin-left: auto;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.algorithm-dialog pre {
+  margin: 0 0 6px;
+  padding: clamp(10px, 2vw, 16px);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.algorithm-dialog code {
+  font: 0.85rem/1.55 "Cascadia Code", Consolas, ui-monospace, monospace;
+  font-variant-ligatures: none;
+}
+
+.source-comment {
+  color: var(--accent);
+}
+
+.algorithm-dialog summary {
+  cursor: pointer;
+  color: var(--accent);
+  min-height: 44px;
+  padding-block: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+dialog dl {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+dialog dl div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  margin-top: 8px;
+  gap: 6px;
+}
+
+dialog dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.maze-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.maze-options button {
+  flex-direction: column;
+  white-space: normal;
+  background: var(--grid);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 6px 9px;
+}
+
+.maze-options button:hover {
+  border-color: var(--accent);
+}
+
+.maze-options button > svg {
+  width: 100%;
+  height: clamp(48px, 9vh, 78px);
+}
+
+.maze-options span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.maze-options span svg {
+  width: 15px;
+  color: var(--accent);
+}

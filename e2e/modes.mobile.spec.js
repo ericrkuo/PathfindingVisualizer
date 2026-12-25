@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+
+test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01") });
+  await page.goto("./");
+  await expect(page.getByRole("grid")).toBeVisible();
+  await page.clock.pauseAt(new Date("2026-01-02"));
+  const button = name => page.getByRole("button", { name, exact: true });
+  const left = page.getByRole("region", { name: "Left search" }).getByRole("grid");
+  const right = page.getByRole("region", { name: "Right search" }).getByRole("grid");
+  const cell = (grid, row, col, kind) => grid.getByRole("gridcell", {
+    name: `Row ${row}, column ${col}: ${kind}`, exact: true,
+  });
+
+  async function expectReachable(...targets) {
+    for (const target of targets) {
+      await target.scrollIntoViewIfNeeded();
+      await expect(target).toBeInViewport({ ratio: 0.99 });
+    }
+    const overflow = await page.locator("html").evaluate(root => root.scrollWidth - root.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  }
+
+  async function stepByTouch() {
+    await button("Step by step").tap();
+    const grid = page.getByRole("grid", { name: "Search grid" });
+    const slider = page.getByRole("slider", { name: "Search step" });
+    await expectReachable(grid, slider, button("Play"), button("Next"));
+    await button("Next").tap();
+    await expect(slider).toHaveValue("2");
+    await expect(grid.getByRole("gridcell", { name: /: current$/ })).toHaveAttribute("aria-current", "step");
+    await expect(page.getByText("1 move from start", { exact: true })).toBeVisible();
+    await button("Back").tap();
+    await expect(slider).toHaveValue("1");
+  }
+
+  await stepByTouch();
+  await button("Compare").tap();
+  await button("Clear board").tap();
+  await expectReachable(left, right, button("Run both"), button("Undo"));
+  const portraitRows = await left.getByRole("row").count();
+  await cell(left, 2, 3, "empty").tap();
+  await expect(cell(right, 2, 3, "wall")).toBeVisible();
+  await button("Undo").tap();
+  for (const grid of [left, right]) await expect(cell(grid, 2, 3, "empty")).toBeVisible();
+  await cell(right, 2, 3, "empty").tap();
+  await button("Run both").tap();
+  await page.clock.fastForward(32);
+  await button("Pause both").tap();
+  await expect(page.getByRole("status")).toHaveText(["Paused", "Paused"]);
+  await button("Resume both").tap();
+  await button("Skip to end").tap();
+  await expect(page.getByRole("status")).toHaveText([/^Path found\./, /^Path found\./]);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectReachable(left, right, button("Compare again"), button("Undo"));
+  const turned = await left.getByRole("row").count() !== portraitRows;
+  const [row, col] = turned ? [3, 2] : [2, 3];
+  for (const grid of [left, right]) {
+    await expect(grid.getByRole("gridcell")).toHaveCount(153);
+    await expect(cell(grid, row, col, "wall")).toBeVisible();
+  }
+  await cell(left, row, col, "wall").tap();
+  await expect(cell(right, row, col, "empty")).toBeVisible();
+  await expect(button("Run both")).toBeEnabled();
+  await stepByTouch();
+});
