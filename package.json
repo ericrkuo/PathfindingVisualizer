@@ -10,7 +10,7 @@
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
     "heap": "0.2.7",
-    "lucide-react": "1.92.0",
+    "lucide-react": "1.95.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
