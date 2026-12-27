@@ -33,7 +33,12 @@ jobs:
       - uses: ./.github/actions/verify-site
       - name: Test additional browsers and viewports
         if: github.event_name != 'pull_request'
-        run: npm run test:expanded
+        env:
+          # Firefox requires a home owned by the container user, not the Actions runner.
+          HOME: /root
+        run: |
+          npx --no-install playwright install firefox
+          npm run test:expanded
 
   preview:
     needs: build

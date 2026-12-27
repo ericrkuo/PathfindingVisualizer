@@ -26,7 +26,8 @@ export default defineConfig({
   testDir: "./e2e",
   updateSnapshots: "none",
   snapshotPathTemplate: "{testDir}/snapshots/{projectName}/{arg}{ext}",
-  expect: { toHaveScreenshot: { threshold: 0, maxDiffPixels: 0, scale: "css" } },
+  // Allow color rounding on curved edges without permitting a single visibly changed pixel.
+  expect: { toHaveScreenshot: { threshold: 1 / 255, maxDiffPixels: 0, scale: "css" } },
   projects: [
     // Start one shared preview for local projects only, never for the deployed site.
     {
