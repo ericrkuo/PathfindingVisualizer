@@ -21,6 +21,8 @@ Choose **Info** beside the algorithm to read its original **How it works** descr
 
 Choose **Recursive division** in the maze menu to watch the first wall sweep from left to right. Each block starts 10 ms after the previous one and settles over 200 ms. During maze or search playback, use **Pause**, **Resume**, or **Skip to end**.
 
+The seven mazes from **Winding maze** to **A\* trap** always leave a route to the finish. Winding and braided corridors spread out from the start, and **Mirror maze** runs a relative of Conway's Game of Life. **A\* trap** keeps only the barriers that make A\* search more cells, so try it in **Compare** against Dijkstra. Comments in [generators.js](src/Mazes/generators.js) explain how each one works.
+
 Drag to draw walls, or begin a stroke on a wall to erase. In either **Draw** or **Erase**, drag the start arrow or finish flag to an open cell with your mouse or finger. With the grid focused, use the arrow keys to move, Space to apply the tool, and S or F to place a marker. Undo reverses a whole stroke.
 
 ## Inspect and compare searches

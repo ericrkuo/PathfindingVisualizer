@@ -67,3 +67,42 @@ test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page, 
   await expect(button("Run both")).toBeEnabled();
   await stepByTouch();
 });
+
+test("Modes_WhenOnPhone_ShouldFitAtLeast150Cells", async ({ page }) => {
+  // Safari's toolbars leave this much of an iPhone's screen in each orientation.
+  for (const [width, height] of [[393, 659], [734, 343]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("./");
+
+    for (const mode of ["Single", "Compare"]) {
+      await page.getByRole("button", { name: mode, exact: true }).tap();
+      const cells = page.getByRole("grid").first().getByRole("gridcell");
+      await expect.poll(() => cells.count(), `${mode} at ${width}x${height}`).toBeGreaterThanOrEqual(150);
+    }
+  }
+});
+
+test("Compare_WhenOnPhone_ShouldShowBothSearchesOnOneScreen", async ({ page }) => {
+  // Chrome on a Galaxy phone leaves the least room of the common sizes.
+  await page.setViewportSize({ width: 360, height: 664 });
+  await openWithClock(page);
+  await page.getByRole("button", { name: "Compare", exact: true }).tap();
+  const panes = ["Left", "Right"].map(side => page.getByRole("region", { name: `${side} search` }));
+  const boxes = () => Promise.all(panes.map(pane => pane.getByRole("grid").boundingBox()));
+  const run = page.getByRole("button", { name: "Run both" });
+
+  for (const pane of panes) await expect(pane.getByRole("grid")).toBeVisible();
+
+  const [left, right] = await boxes();
+  expect(left.y).toBe(right.y);
+  expect(left.x + left.width).toBeLessThan(right.x);
+
+  for (const target of [...panes, run]) await expect(target).toBeInViewport({ ratio: 1 });
+
+  // Three-digit counters must not resize the boards in the middle of a search.
+  await page.getByRole("button", { name: "Clear board" }).tap();
+  await run.tap();
+  await page.getByRole("button", { name: "Skip to end" }).tap();
+  await expect(panes[1].getByText(/^\d{3} visited$/)).toBeVisible();
+  expect(await boxes()).toEqual([left, right]);
+});

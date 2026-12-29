@@ -11,10 +11,10 @@ function Marker({ type }) {
   );
 }
 
-function pointerCell(event, rows, cols) {
+function pointerCell(event, rows, cols, { x, y } = { x: 0, y: 0 }) {
   const rect = event.currentTarget.getBoundingClientRect();
-  const col = Math.floor((event.clientX - rect.left) * cols / rect.width);
-  const row = Math.floor((event.clientY - rect.top) * rows / rect.height);
+  const col = Math.floor((event.clientX + x - rect.left) * cols / rect.width);
+  const row = Math.floor((event.clientY + y - rect.top) * rows / rect.height);
 
   if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
   return { row, col };
@@ -262,6 +262,23 @@ export default function Grid({
     }
   }
 
+  // A fingertip is wider than a phone's cells, so a touch that lands just beside a marker picks it up too.
+  // Keep the gap between them while dragging, or a tap would move the marker.
+  function reachMarker(event) {
+    const rect = event.currentTarget.getBoundingClientRect();
+
+    for (const cell of [board.start, board.finish]) {
+      const { row, col } = position(cell, board.cols, transpose);
+      const x = rect.left + (col + 0.5) * size - event.clientX;
+      const y = rect.top + (row + 0.5) * size - event.clientY;
+
+      // Stop short of the next cell's center so that cell can still be tapped.
+      if (Math.hypot(x, y) < 0.8 * size) return { cell, offset: { x, y } };
+    }
+
+    return null;
+  }
+
   function pointerDown(event) {
     if (readOnly || locked || !event.isPrimary || event.button !== 0) return;
 
@@ -269,21 +286,26 @@ export default function Grid({
 
     if (!point) return;
 
-    const cell = indexAt(point.row, point.col);
+    const touched = indexAt(point.row, point.col);
+    const onMarker = touched === board.start || touched === board.finish;
+    const reached = event.pointerType === "touch" && !onMarker ? reachMarker(event) : null;
+    const cell = reached?.cell ?? touched;
     const marker = cell === board.start ? "start" : cell === board.finish ? "finish" : null;
     const action = marker ?? (board.walls.has(cell) ? "erase" : tool);
 
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus({ preventScroll: true });
     setMovingMarker(marker);
-    stroke.current = { pointerId: event.pointerId, board, tool: action, last: null, changed: false };
+    stroke.current = {
+      pointerId: event.pointerId, board, tool: action, last: null, changed: false, offset: reached?.offset,
+    };
     paint(cell);
   }
 
   function pointerMove(event) {
     if (locked || event.pointerId !== stroke.current?.pointerId) return;
 
-    const point = pointerCell(event, rows, cols);
+    const point = pointerCell(event, rows, cols, stroke.current.offset);
 
     if (point) paint(indexAt(point.row, point.col));
     else stroke.current.last = null;

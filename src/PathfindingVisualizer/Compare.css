@@ -220,28 +220,39 @@
   .summary-copy p { margin: 2px 0 0; font-size: 0.81rem; }
 }
 
-@media (max-width: 700px) and (min-height: 521px), (max-aspect-ratio: 4/5) {
-  .app[data-mode="compare"] { min-height: 740px; }
-  .comparison-grids {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+/* Half of a narrow screen can't fit the picker and its status in one row. */
+@media (max-width: 700px) and (min-height: 521px) {
+  .app[data-mode="compare"] { min-height: 650px; }
+  .compare-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0 4px 4px;
   }
+  .side-picker { flex: none; max-width: none; }
+  .side-picker .algorithm-control { grid-template-columns: minmax(0, 1fr) 44px; }
+  .compare-heading .status { align-self: start; padding: 4px 8px; }
+  .compare-panel .board-footer { padding: 3px 8px; }
 }
 
 @media (max-width: 560px) {
+  .compare-panel .board-area { --target-cell-size: 13px; }
+
+  /* Always use two lines. Wrapping at 100 visits would shift the board in the middle of a search. */
+  .compare-panel .stats { flex-direction: column; align-items: start; gap: 0; }
   .comparison-summary { min-height: 74px; }
   .compare-settings .actions button, .compare-settings .tools button { width: 40px; }
   .compare-settings .picker { gap: 2px; padding-inline: 6px; }
   .compare-settings .picker > svg:first-of-type { display: none; }
-  .compare-settings .picker span { white-space: normal; line-height: 1.05; }
+  .compare-panel .picker span, .compare-settings .picker span { white-space: normal; line-height: 1.05; }
   .compare-settings { gap: 5px; }
-  .side-picker .picker { font-size: 0.92rem; }
+  .side-picker .picker { font-size: 0.92rem; gap: 4px; }
   .side-picker .picker > svg:first-of-type { display: none; }
 }
 
 @media (min-width: 540px) and (max-height: 520px) {
   .app[data-mode="compare"] { min-height: 370px; }
+  .compare-panel .board-area { --target-cell-size: 13px; }
   .compare-workspace {
     grid-template-columns: minmax(0, 1fr) 174px;
     grid-template-areas: "settings playback" "grids grids" "summary summary";
