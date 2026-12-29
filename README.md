@@ -56,10 +56,12 @@ Use the same Linux browser image as CI to avoid differences in font rendering on
 $image = 'mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe'
 docker run --rm --init --platform linux/amd64 --shm-size=1g -w /work -v "${PWD}:/work" `
   -v /work/node_modules -v /work/build -e "npm_config_registry=$(npm config get registry)" `
-  $image bash -c 'npm ci --no-audit --no-fund && npm run build && npm run test:visual'
+  $image bash -c 'npm ci --no-audit --no-fund && npx --no-install playwright install --only-shell chromium webkit && npm run build && npm run test:visual'
 ```
 
-The container keeps Linux dependencies and build files separate from the host. Review differences in `test-results/` locally or the `visual-differences` CI artifact. To accept an intentional visual change, replace `npm run test:visual` inside the command with `npm run test:visual -- --update-snapshots`. Review the changed PNGs and rerun without the update flag. CI compares only. When upgrading Playwright, update the image in both workflows and here together.
+The image supplies the Linux libraries and fonts. Playwright reuses matching browsers and downloads any revisions required by the lockfile that the image lacks. The container keeps Linux dependencies and build files separate from the host.
+
+CI compares only. A small per-pixel color threshold (`1 / 255`) accommodates rounding on curved borders; no pixels above that threshold are allowed. Review differences in `test-results/` locally or the `visual-differences` CI artifact. To accept an intentional visual change, replace `npm run test:visual` inside the command with `npm run test:visual -- --update-snapshots`. Review the changed PNGs and rerun without the update flag.
 
 ## GitHub Pages
 

@@ -15,6 +15,10 @@ runs:
       shell: bash
     - run: npm test
       shell: bash
+    # A Playwright update can require browser revisions newer than the image's cache.
+    - name: Install the browsers required by the lockfile
+      run: npx --no-install playwright install --only-shell chromium webkit
+      shell: bash
     - name: Test the production path
       run: npm run test:e2e
       shell: bash
