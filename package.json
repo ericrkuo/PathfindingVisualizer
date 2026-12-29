@@ -30,6 +30,9 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:e2e": "npm run build && playwright test",
+    "test:expanded": "npm run build && playwright test --project=firefox --project=webkit --project=android --project=phone-320 --project=tablet",
+    "test:visual": "playwright test --project=visual-desktop --project=visual-mobile",
+    "test:live": "playwright test --project=live",
     "lint": "eslint .",
     "lintFix": "eslint . --fix"
   }

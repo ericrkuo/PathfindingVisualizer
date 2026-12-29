@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { env } from "node:process";
 import { URL } from "node:url";
 import { expect, test } from "@playwright/test";
+import { chooseRecursiveDivision, openWithClock, pinSample } from "./helpers.js";
 
 test("Pages_WhenOpeningTheSite_ShouldLoadAssetsFromItsOwnDirectory", async ({ page, baseURL }) => {
   const preview = env.PAGES_PREVIEW_PR ? `pr-preview/pr-${env.PAGES_PREVIEW_PR}/` : "";
@@ -46,13 +47,6 @@ test("ClearPath_WhenSampleSolved_ShouldKeepWalls", async ({ page }) => {
   await expect(clearBoard).toBeDisabled();
 });
 
-async function openWithClock(page) {
-  await page.clock.install({ time: new Date("2026-01-01") });
-  await page.goto("./");
-  await expect(page.getByRole("grid")).toBeVisible();
-  await page.clock.pauseAt(new Date("2026-01-02"));
-}
-
 async function dragMarker(page, kind, row, col) {
   const marker = page.getByRole("gridcell", { name: new RegExp(`: ${kind}$`) });
   const destination = `Row ${row}, column ${col}`;
@@ -63,11 +57,11 @@ async function dragMarker(page, kind, row, col) {
 test("Maze_WhenDividing_ShouldSweepAcrossAndSettleEachWall", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openWithClock(page);
+  await pinSample(page);
   const button = name => page.getByRole("button", { name, exact: true });
   const walls = page.getByRole("gridcell", { name: /: wall$/ });
   await button("Switch to light mode").click();
-  await button("Choose maze: Sample maze").click();
-  await button("Recursive division").click();
+  await chooseRecursiveDivision(page);
 
   await expect(walls).toHaveCount(1);
   const firstName = await walls.first().getAttribute("aria-label");
@@ -164,6 +158,8 @@ test("Discovery_WhenSystemReducesMotion_ShouldStillGrowOnVisualize", async ({ pa
 async function expectDiscoveryWave(page, reducedMotion) {
   await page.emulateMedia({ reducedMotion });
   await openWithClock(page);
+  // Keep BFS exploring until the first wave settles, even on a five-row phone.
+  await pinSample(page);
   const button = name => page.getByRole("button", { name, exact: true });
   await button("Clear board").click();
   await page.getByRole("combobox").selectOption("bfs");

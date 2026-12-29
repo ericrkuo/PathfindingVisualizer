@@ -118,3 +118,123 @@ test("Search_WhenRerun_ShouldIsolateResults", () => {
     assert.deepEqual(new Set(lower.visited), new Set([3, 5, 6, 7, 8]), id);
   }
 });
+
+// Flood one distance layer at a time, without the app's neighbor or path helpers.
+function referenceDistance({ rows, cols, start, finish, walls }) {
+  const seen = new Set(walls);
+  seen.add(start);
+  let layer = [start];
+
+  for (let distance = 0; layer.length; distance++) {
+    const next = [];
+
+    for (const cell of layer) {
+      if (cell === finish) return distance;
+      const row = Math.floor(cell / cols);
+      const col = cell % cols;
+
+      for (const [r, c] of [[row, col - 1], [row, col + 1], [row - 1, col], [row + 1, col]]) {
+        if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
+        const neighbor = r * cols + c;
+
+        if (seen.has(neighbor)) continue;
+        seen.add(neighbor);
+        next.push(neighbor);
+      }
+    }
+
+    layer = next;
+  }
+
+  return -1;
+}
+
+function checkSearches(board, label) {
+  const { rows, cols, start, finish, walls } = board;
+  const distance = referenceDistance(board);
+
+  for (const [id, run, optimal] of searches) {
+    const context = `${id}, ${label}`;
+    const { path } = run({ ...board, walls: new Set(walls) });
+
+    if (distance === -1) {
+      assert.deepEqual(path, [], context);
+      continue;
+    }
+
+    assert.equal(path[0], start, context);
+    assert.equal(path.at(-1), finish, context);
+    assert.equal(new Set(path).size, path.length, context);
+
+    if (optimal) assert.equal(path.length - 1, distance, context);
+
+    for (const [index, cell] of path.entries()) {
+      assert.ok(Number.isInteger(cell) && cell >= 0 && cell < rows * cols, `${context}: invalid cell ${cell}`);
+      assert.equal(walls.has(cell), false, `${context}: wall at ${cell}`);
+
+      if (index === 0) continue;
+      const previous = path[index - 1];
+      const dx = Math.abs(cell % cols - previous % cols);
+      const dy = Math.abs(Math.floor(cell / cols) - Math.floor(previous / cols));
+      assert.equal(dx + dy, 1, `${context}: ${previous} to ${cell}`);
+    }
+  }
+
+  return distance;
+}
+
+test("Search_WhenAllThreeByThreeMasksAreTried_ShouldMatchReference", () => {
+  let reachable = 0;
+
+  for (let mask = 0; mask < 128; mask++) {
+    const walls = new Set();
+
+    for (let cell = 1; cell <= 7; cell++) {
+      if (mask & (1 << (cell - 1))) walls.add(cell);
+    }
+
+    const distance = checkSearches({ rows: 3, cols: 3, start: 0, finish: 8, walls }, `mask ${mask}`);
+
+    if (distance !== -1) reachable++;
+  }
+
+  assert.equal(reachable, 51);
+});
+
+test("Search_WhenMazesAreSeeded_ShouldMatchReference", () => {
+  for (let seed = 1; seed <= 512; seed++) {
+    let state = Math.imul(seed, 0x9e3779b9);
+    const random = () => {
+      state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+      return state / 2 ** 32;
+    };
+    const rows = 2 + Math.floor(random() * 12);
+    const cols = 2 + Math.floor(random() * 12);
+    const size = rows * cols;
+    const start = Math.floor(random() * size);
+    const finish = (start + 1 + Math.floor(random() * (size - 1))) % size;
+    const density = [0.15, 0.3, 0.45, 0.6][seed % 4];
+    const walls = new Set();
+
+    for (let cell = 0; cell < size; cell++) {
+      if (cell !== start && cell !== finish && random() < density) walls.add(cell);
+    }
+
+    checkSearches({ rows, cols, start, finish, walls }, `seed ${seed}`);
+  }
+});
+
+test("Search_WhenEndpointsLieOnEdges_ShouldNotWrapOrSkipCells", () => {
+  for (const [rows, cols, start, finish, walls, distance] of [
+    [1, 1, 0, 0, [], 0],
+    [1, 5, 4, 0, [], 4],
+    [5, 1, 4, 0, [], 4],
+    [1, 5, 0, 4, [2], -1],
+    [5, 1, 0, 4, [2], -1],
+    [2, 3, 2, 3, [], 3],
+    [2, 3, 2, 3, [1, 4], -1],
+  ]) {
+    const board = { rows, cols, start, finish, walls: new Set(walls) };
+    assert.equal(checkSearches(board, `${rows}x${cols}, walls ${walls}`), distance);
+  }
+});

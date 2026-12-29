@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { openWithClock } from "./helpers.js";
 
-test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page }) => {
-  await page.clock.install({ time: new Date("2026-01-01") });
-  await page.goto("./");
-  await expect(page.getByRole("grid")).toBeVisible();
-  await page.clock.pauseAt(new Date("2026-01-02"));
+test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page, screen, viewport }) => {
+  await openWithClock(page);
   const button = name => page.getByRole("button", { name, exact: true });
   const left = page.getByRole("region", { name: "Left search" }).getByRole("grid");
   const right = page.getByRole("region", { name: "Right search" }).getByRole("grid");
@@ -42,7 +40,9 @@ test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page }
   await cell(left, 2, 3, "empty").tap();
   await expect(cell(right, 2, 3, "wall")).toBeVisible();
   await button("Undo").tap();
+
   for (const grid of [left, right]) await expect(cell(grid, 2, 3, "empty")).toBeVisible();
+
   await cell(right, 2, 3, "empty").tap();
   await button("Run both").tap();
   await page.clock.fastForward(32);
@@ -52,10 +52,12 @@ test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page }
   await button("Skip to end").tap();
   await expect(page.getByRole("status")).toHaveText([/^Path found\./, /^Path found\./]);
 
-  await page.setViewportSize({ width: 844, height: 390 });
+  const device = screen ?? viewport;
+  await page.setViewportSize({ width: device.height, height: device.width });
   await expectReachable(left, right, button("Compare again"), button("Undo"));
   const turned = await left.getByRole("row").count() !== portraitRows;
   const [row, col] = turned ? [3, 2] : [2, 3];
+
   for (const grid of [left, right]) {
     await expect(grid.getByRole("gridcell")).toHaveCount(153);
     await expect(cell(grid, row, col, "wall")).toBeVisible();
