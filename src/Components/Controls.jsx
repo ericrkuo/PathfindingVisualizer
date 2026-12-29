@@ -80,7 +80,7 @@ export function MazePicker({ board, transpose, onChange, disabled }) {
 
   function open() {
     // Generate in display coordinates so a rotated board still draws from left to right.
-    const presets = ["example", "recursive", "scatter", "vertical", "horizontal", "empty"];
+    const presets = Object.keys(mazeNames).filter(name => name !== "custom");
     setChoices(presets.map(name => generateMaze(view, name)));
     dialog.current.showModal();
   }
@@ -105,7 +105,7 @@ export function MazePicker({ board, transpose, onChange, disabled }) {
         <span>{label}</span>
         <ChevronDown />
       </button>
-      <Dialog ref={dialog} title="Choose a maze" onClose={() => setChoices(null)}>
+      <Dialog ref={dialog} className="maze-dialog" title="Choose a maze" onClose={() => setChoices(null)}>
         <p>Replace the walls and keep your start and finish. Reopen this menu for new layouts.</p>
         <div className="maze-options">
           {previews?.map(choice => (

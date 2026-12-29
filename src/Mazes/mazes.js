@@ -1,9 +1,19 @@
+import { connect } from "./connect.js";
+import * as generators from "./generators.js";
+
 export const mazeNames = {
   example: "Sample maze",
   recursive: "Recursive division",
   scatter: "Scatter",
   vertical: "Vertical maze",
   horizontal: "Horizontal maze",
+  winding: "Winding maze",
+  braided: "Braided maze",
+  dungeon: "Dungeon",
+  coral: "Coral",
+  mirrored: "Mirror maze",
+  diagonals: "Diagonals",
+  trap: "A* trap",
   empty: "Empty grid",
   custom: "Custom grid",
 };
@@ -42,7 +52,9 @@ export function generateMaze(board, maze, random = Math.random) {
       divide(board, walls, maze, random);
       break;
     default:
-      throw new Error(`Unknown maze: ${maze}`);
+      if (!generators[maze]) throw new Error(`Unknown maze: ${maze}`);
+      generators[maze](board, walls, random);
+      connect({ ...board, walls });
   }
 
   walls.delete(start);

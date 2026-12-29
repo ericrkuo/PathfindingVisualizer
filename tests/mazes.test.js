@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { breadthFirst } from "../src/Algorithms/search.js";
+import { neighbors } from "../src/Algorithms/Grid.js";
+import { aStar, breadthFirst } from "../src/Algorithms/search.js";
+import * as generators from "../src/Mazes/generators.js";
 import { generateMaze } from "../src/Mazes/mazes.js";
 import { createBoard } from "../src/PathfindingVisualizer/board.js";
+
+const seeded = seed => () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+function openCells({ rows, cols, walls }) {
+  return Array.from({ length: rows * cols }, (_, cell) => cell).filter(cell => !walls.has(cell));
+}
 
 test("GenerateMaze_WhenDividing_ShouldDrawEachCutBeforeItsChildren", () => {
   const board = { ...createBoard(5, 9), start: 0, finish: 44 };
@@ -56,6 +64,67 @@ test("GenerateMaze_WhenSampling_ShouldFitGrid", () => {
     assert.equal(sample.walls.has(wall), true, `${rows}x${cols} wall`);
     assert.equal(sample.walls.has(gap), false, `${rows}x${cols} gap`);
     assert.equal(breadthFirst(sample).path.at(-1), board.finish, `${rows}x${cols} route`);
+  }
+});
+
+test("GenerateMaze_WhenPatternSealsCells_ShouldReachThemAll", () => {
+  for (const [rows, cols] of [[5, 9], [9, 17], [21, 13], [15, 41]]) {
+    const board = createBoard(rows, cols);
+    const last = rows * cols - 1;
+
+    // Default markers, opposite corners, side by side, and both on crossings between corridors.
+    for (const [start, finish] of [[board.start, board.finish], [0, last], [1, 0], [cols + 1, last - cols - 1]]) {
+      for (const name of Object.keys(generators)) {
+        for (const seed of [1, 2, 3]) {
+          const maze = generateMaze({ ...board, start, finish }, name, seeded(seed));
+          const label = `${name} ${cols}x${rows} from ${start} to ${finish}, seed ${seed}`;
+
+          // Without a finish to stop at, the search visits every cell it can reach.
+          const { visited } = breadthFirst({ ...maze, finish: null });
+          assert.equal(visited.length, openCells(maze).length, label);
+          assert.equal(maze.walls.has(start) || maze.walls.has(finish), false, label);
+        }
+      }
+    }
+  }
+});
+
+test("GenerateMaze_WhenWinding_ShouldHaveNoLoops", () => {
+  const maze = generateMaze({ ...createBoard(9, 17), start: 0, finish: 152 }, "winding", seeded(1));
+  const open = openCells(maze);
+  const links = open.flatMap(cell => neighbors(maze, cell)).length / 2;
+
+  // Connected cells need one fewer link than there are cells. Any more would close a loop.
+  assert.equal(links, open.length - 1);
+});
+
+test("GenerateMaze_WhenRemovingDeadEnds_ShouldLeaveTwoExits", () => {
+  for (const name of ["braided", "dungeon"]) {
+    const maze = generateMaze(createBoard(15, 41), name, seeded(1));
+    const deadEnds = openCells(maze).filter(cell =>
+      cell !== maze.start && cell !== maze.finish && neighbors(maze, cell).length < 2);
+    assert.deepEqual(deadEnds, [], name);
+  }
+});
+
+test("GenerateMaze_WhenMirrored_ShouldMatchAcrossTheLongAxis", () => {
+  for (const [rows, cols, mirror] of [
+    [15, 41, (row, col) => row * 41 + 40 - col],
+    [41, 15, (row, col) => (40 - row) * 15 + col],
+  ]) {
+    const { walls } = generateMaze(createBoard(rows, cols), "mirrored", seeded(1));
+    const reflection = Array.from(walls, cell => mirror(Math.floor(cell / cols), cell % cols));
+    assert.deepEqual(new Set(reflection), walls, `${cols}x${rows}`);
+  }
+});
+
+test("GenerateMaze_WhenTrappingAStar_ShouldMakeItSearchMostOfTheBoard", () => {
+  // A* usually searches about a seventh of a scattered board this size.
+  const board = createBoard(15, 41);
+
+  for (const seed of [1, 2, 3]) {
+    const { visited } = aStar(generateMaze(board, "trap", seeded(seed)));
+    assert.ok(visited.length > 0.6 * 15 * 41, `seed ${seed}: ${visited.length} cells`);
   }
 });
 
