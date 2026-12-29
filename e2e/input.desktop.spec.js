@@ -77,6 +77,49 @@ test("Marker_WhenSwipedQuickly_ShouldAcceptTheNextTap", async ({ page }) => {
   await expect(grid.getByRole("gridcell", { name: "Row 1, column 3: finish" })).toBeVisible();
 });
 
+test("Marker_WhenTouchedJustBeside_ShouldPickItUpWithoutDrawing", { tag: "@cdp" }, async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 659 });
+  await page.reload();
+  await page.getByRole("button", { name: "Clear board" }).click();
+  const client = await page.context().newCDPSession(page);
+  const touch = (type, ...touchPoints) => client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  const start = page.getByRole("gridcell", { name: /: start$/ });
+  const walls = page.getByRole("gridcell", { name: /: wall$/ });
+  const label = await start.getAttribute("aria-label");
+  const [row, col] = label.match(/\d+/g).map(Number);
+  const next = page.getByRole("gridcell", { name: new RegExp(`^Row ${row}, column ${col + 1}:`) });
+
+  async function center(locator) {
+    const { x, y, width, height } = await locator.boundingBox();
+    return { x: x + width / 2, y: y + height / 2 };
+  }
+
+  const from = await center(start);
+  const neighbor = await center(next);
+  const cell = neighbor.x - from.x;
+  const beside = { x: from.x + 0.7 * cell, y: from.y };
+
+  // A tap in the next cell, but close to the marker.
+  await touch("touchStart", beside);
+  await touch("touchEnd");
+  await expect(start).toHaveAccessibleName(label);
+  await expect(walls).toHaveCount(0);
+
+  // The marker keeps its distance from the finger, so it moves exactly as far as the finger does.
+  await touch("touchStart", beside);
+  await touch("touchMove", { x: beside.x + 3 * cell, y: beside.y - 2 * cell });
+  await touch("touchEnd");
+  await expect(start).toHaveAccessibleName(`Row ${row - 2}, column ${col + 3}: start`);
+  await expect(walls).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  // The middle of the next cell still draws.
+  await touch("touchStart", neighbor);
+  await touch("touchEnd");
+  await expect(next).toHaveAccessibleName(`Row ${row}, column ${col + 1}: wall`);
+  await expect(start).toHaveAccessibleName(label);
+});
+
 test("Visualize_WhenBoxedByKeys_ShouldShowNoPath", async ({ page }) => {
   const grid = page.getByRole("grid");
   const visualize = page.getByRole("button", { name: "Visualize" });

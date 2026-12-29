@@ -11,6 +11,13 @@ test("GridSize_WhenResized_ShouldClampOddCounts", () => {
   assert.deepEqual(gridSize(1920, 1200), { cols: 59, rows: 39 });
 });
 
+test("GridSize_WhenCellsShrink_ShouldFitMore", () => {
+  // Safari on an iPhone leaves about this much room for the board in Single, then in Compare.
+  assert.deepEqual(gridSize(351, 250), { cols: 13, rows: 9 });
+  assert.deepEqual(gridSize(351, 250, 18), { cols: 19, rows: 13 });
+  assert.deepEqual(gridSize(351, 103, 14), { cols: 23, rows: 7 });
+});
+
 test("CreateBoard_WhenRotated_ShouldUseLongAxis", () => {
   const wide = createBoard(9, 15);
   const tall = createBoard(15, 9);

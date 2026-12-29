@@ -1,8 +1,8 @@
-export function gridSize(width, height) {
+export function gridSize(width, height, cellSize = 30) {
   // Odd dimensions leave a corridor on both sides of each maze divider.
   const oddCount = (length, size) => 2 * Math.floor(length / (2 * size)) + 1;
   const shorter = Math.min(width, height);
-  const size = shorter > 0 ? shorter / Math.max(5, oddCount(shorter, 30)) : 30;
+  const size = shorter > 0 ? shorter / Math.max(5, oddCount(shorter, cellSize)) : cellSize;
   return {
     cols: Math.min(59, Math.max(9, oddCount(width, size))),
     rows: Math.min(39, Math.max(5, oddCount(height, size))),

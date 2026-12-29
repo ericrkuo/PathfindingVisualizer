@@ -230,6 +230,7 @@
 }
 
 @media (max-width: 560px) {
+  .compare-panel .board-area { --target-cell-size: 14px; }
   .comparison-summary { min-height: 74px; }
   .compare-settings .actions button, .compare-settings .tools button { width: 40px; }
   .compare-settings .picker { gap: 2px; padding-inline: 6px; }
@@ -242,6 +243,7 @@
 
 @media (min-width: 540px) and (max-height: 520px) {
   .app[data-mode="compare"] { min-height: 370px; }
+  .compare-panel .board-area { --target-cell-size: 14px; }
   .compare-workspace {
     grid-template-columns: minmax(0, 1fr) 174px;
     grid-template-areas: "settings playback" "grids grids" "summary summary";

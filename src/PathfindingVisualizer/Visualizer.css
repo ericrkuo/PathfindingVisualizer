@@ -235,6 +235,7 @@
 }
 
 .board-area {
+  --target-cell-size: 30px;
   grid-area: grid;
   display: flex;
   align-items: center;
@@ -320,7 +321,7 @@
   .tools button { font-size: 0.84rem; }
   .actions { border-top: 1px solid var(--border); }
   .actions .icon-button { flex: none; }
-  .board-area { padding: 8px; }
+  .board-area { --target-cell-size: 24px; padding: 8px; }
   .board-footer { min-height: 42px; font-size: 0.84rem; padding: 0 14px; }
   .status { gap: 6px; }
   .stats { gap: 15px; }
@@ -351,6 +352,7 @@
 }
 
 @media (max-width: 510px), (max-height: 520px) {
+  .board-area { --target-cell-size: 18px; }
   .stats .walls-stat { display: none; }
   .board-footer { font-size: 0.8rem; }
 }

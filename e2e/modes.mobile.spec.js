@@ -65,3 +65,17 @@ test("Modes_WhenUsingTouch_ShouldKeepControlsAndEditsReachable", async ({ page }
   await expect(button("Run both")).toBeEnabled();
   await stepByTouch();
 });
+
+test("Modes_WhenOnPhone_ShouldFitAtLeast150Cells", async ({ page }) => {
+  // Safari's toolbars leave this much of an iPhone's screen in each orientation.
+  for (const [width, height] of [[393, 659], [734, 343]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("./");
+
+    for (const mode of ["Single", "Compare"]) {
+      await page.getByRole("button", { name: mode, exact: true }).tap();
+      const cells = page.getByRole("grid").first().getByRole("gridcell");
+      await expect.poll(() => cells.count(), `${mode} at ${width}x${height}`).toBeGreaterThanOrEqual(150);
+    }
+  }
+});

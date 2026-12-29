@@ -22,13 +22,18 @@ export default function Visualizer({ mode }) {
   const [savedBoard, setSavedBoard] = useState(null);
   const [history, setHistory] = useState([]);
   const [choices, setChoices] = useState({ single: ["astar"], compare: ["astar", "dijkstra"], steps: ["bfs"] });
-  const { rows, cols } = mode === "steps" ? { rows: 9, cols: 17 } : gridSize(bounds.width, bounds.height);
+  const { rows, cols } = mode === "steps"
+    ? { rows: 9, cols: 17 }
+    : gridSize(bounds.width, bounds.height, bounds.cellSize);
 
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
 
-      if (width && height) setBounds({ width, height });
+      // The stylesheet asks for smaller cells at its phone breakpoints.
+      const cellSize = Number.parseFloat(getComputedStyle(entry.target).getPropertyValue("--target-cell-size"));
+
+      if (width && height) setBounds({ width, height, cellSize });
     });
     observer.observe(area.current);
     return () => observer.disconnect();
