@@ -1,0 +1,59 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [master]
+    types: [opened, reopened]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['dependabot/npm_and_yarn/**']
+
+permissions: {}
+
+jobs:
+  enable:
+    # GitHub Actions updates stay manual because this token can't merge changes to workflow files.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Turn on auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge "$PR_URL" --auto --merge
+
+  deploy:
+    # GitHub doesn't start CD for merges made with a workflow token, so start it here.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Start CD if the update was merged
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          # Auto-merge usually lands a few seconds after CI passes.
+          for _ in {1..24}; do
+            merged_by=$(gh pr view "$BRANCH" --json mergedBy --jq '.mergedBy.login // empty')
+            [[ -n "$merged_by" ]] && break
+            sleep 5
+          done
+
+          # A merge by anyone else starts CD by itself.
+          if [[ "$merged_by" == "app/github-actions" ]]; then
+            gh workflow run continuous-deployment.yml --ref master
+          fi

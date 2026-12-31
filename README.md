@@ -75,6 +75,8 @@ To test a preview path locally, set `PAGES_PREVIEW_PR` to a PR number before run
 
 CD tests `master` and publishes the production build to the root of `gh-pages`, preserving open previews. It waits for Pages to build that `gh-pages` commit and compares the live HTML with the `site` artifact. A read-only browser job then checks the deployed scripts, styles, fonts, search, **Step by step** and **Compare**. Failure after publication fails CD; it does not roll the site back.
 
+npm updates from Dependabot, including major versions, merge automatically once CI passes, and CD then deploys them. To hold one back, choose **Disable auto-merge** on its PR. GitHub Actions updates still need a manual merge. Dependabot waits seven days before proposing a new npm release, except for security fixes.
+
 To repeat the live check, download the deployed **CD** run's `site` artifact into an empty `build/` directory. Set `PAGES_URL` to `https://ericrkuo.github.io/PathfindingVisualizer/` and run `npm run test:live`. This command neither rebuilds nor starts a local server.
 
 Keep Pages set to **Deploy from a branch** (`gh-pages`, `/`). To redeploy, run **CD** on `master` in GitHub Actions or use `npm run deploy` with GitHub CLI. Neither publishes uncommitted local files.

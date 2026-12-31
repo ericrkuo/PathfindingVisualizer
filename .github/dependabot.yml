@@ -4,6 +4,9 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    # Give new releases a week for problems to surface before they merge. Security fixes skip this.
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: "github-actions"
     directories:
